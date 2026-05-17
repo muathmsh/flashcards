@@ -779,8 +779,7 @@ function render() {
   const isKnown = knownSet.has(key);
   cardEl.classList.toggle('known-card', isKnown);
 
-  document.getElementById('frontContent').textContent = card.front;
-  document.getElementById('backContent').textContent = card.back;
+  updateCardContent(card);
   const meta = `Lesson ${card._lesson.id} · Page ${card.page}`;
   document.getElementById('cardMeta').textContent = meta;
   document.getElementById('cardMetaBack').textContent = meta;
@@ -884,76 +883,77 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ============== TRANSLATE ==============
-let isArabic = false;
-let translateReady = false;
+const TRANSLATION_KEY = 'ddflashcards_translations_v1';
+let translationCache = {};
+try {
+  translationCache = JSON.parse(localStorage.getItem(TRANSLATION_KEY) || '{}');
+} catch (e) {}
 
-function googleTranslateElementInit() {
-  new google.translate.TranslateElement({
-    pageLanguage: 'en',
-    includedLanguages: 'ar,en',
-    layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
-    autoDisplay: false
-  }, 'google_translate_element');
-  // Mark ready once the select element exists
-  const checkReady = setInterval(() => {
-    if (document.querySelector('.goog-te-combo')) {
-      translateReady = true;
-      clearInterval(checkReady);
-    }
-  }, 200);
+let isArabic = false;
+let translateToken = 0;
+
+async function translateText(text) {
+  if (!text) return '';
+  if (translationCache[text]) return translationCache[text];
+  const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=' + encodeURIComponent(text);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const data = await response.json();
+  const translation = data[0].map(seg => seg[0]).join('');
+  translationCache[text] = translation;
+  try { localStorage.setItem(TRANSLATION_KEY, JSON.stringify(translationCache)); } catch (e) {}
+  return translation;
 }
 
-function setLanguage(lang) {
-  const select = document.querySelector('.goog-te-combo');
-  if (!select) return false;
-  select.value = lang;
-  select.dispatchEvent(new Event('change'));
-  return true;
+async function updateCardContent(card) {
+  const frontEl = document.getElementById('frontContent');
+  const backEl = document.getElementById('backContent');
+  if (!isArabic) {
+    frontEl.textContent = card.front;
+    backEl.textContent = card.back;
+    return;
+  }
+  const myToken = ++translateToken;
+  const frontCached = translationCache[card.front];
+  const backCached = translationCache[card.back];
+  frontEl.textContent = frontCached || '⏳ جاري الترجمة...';
+  backEl.textContent = backCached || '⏳ جاري الترجمة...';
+  try {
+    const [frontAr, backAr] = await Promise.all([
+      translateText(card.front),
+      translateText(card.back)
+    ]);
+    if (myToken !== translateToken) return;
+    frontEl.textContent = frontAr;
+    backEl.textContent = backAr;
+  } catch (e) {
+    if (myToken !== translateToken) return;
+    frontEl.textContent = card.front;
+    backEl.textContent = card.back;
+    console.error('Translation failed:', e);
+    alert('Translation failed. Check your internet connection.');
+  }
 }
 
 function toggleTranslate() {
+  isArabic = !isArabic;
   const btn = document.getElementById('translateBtn');
-  if (!translateReady) {
-    btn.textContent = '…';
-    setTimeout(() => {
-      if (toggleTranslate._retries < 10) {
-        toggleTranslate._retries = (toggleTranslate._retries || 0) + 1;
-        toggleTranslate();
-      } else {
-        btn.textContent = 'ع';
-        alert('Translation service is still loading. Please check your internet connection and try again.');
-      }
-    }, 500);
-    return;
-  }
-  toggleTranslate._retries = 0;
-
   if (isArabic) {
-    setLanguage('en');
-    isArabic = false;
-    document.documentElement.classList.remove('ar-mode');
-    btn.classList.remove('active');
-    btn.textContent = 'ع';
-    btn.title = 'Translate to Arabic';
-  } else {
-    setLanguage('ar');
-    isArabic = true;
     document.documentElement.classList.add('ar-mode');
     btn.classList.add('active');
     btn.textContent = 'EN';
     btn.title = 'Switch back to English';
+  } else {
+    document.documentElement.classList.remove('ar-mode');
+    btn.classList.remove('active');
+    btn.textContent = 'ع';
+    btn.title = 'Translate to Arabic';
   }
+  const card = currentCard();
+  if (card) updateCardContent(card);
 }
 
 document.getElementById('translateBtn').addEventListener('click', toggleTranslate);
-
-// Load Google Translate script
-(function() {
-  const s = document.createElement('script');
-  s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-  s.async = true;
-  document.head.appendChild(s);
-})();
 
 // ============== INIT ==============
 renderLessonTabs();
