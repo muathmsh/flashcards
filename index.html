@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Design — Flashcards</title>
+<style>
+  :root {
+    --bg: #f7f5ef;
+    --surface: #ffffff;
+    --ink: #1c1b18;
+    --ink-soft: #5a564d;
+    --ink-faint: #8d8a82;
+    --accent: #7e2d8e;
+    --accent-soft: #f4e6f7;
+    --accent-strong: #5e1f6b;
+    --gold: #c08f2d;
+    --line: rgba(28, 27, 24, 0.12);
+    --known: #2f8a5a;
+    --known-soft: #e3f2ea;
+    --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(28,27,24,0.06);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15131a;
+      --surface: #1f1c25;
+      --ink: #ece8f0;
+      --ink-soft: #b8b2c2;
+      --ink-faint: #807a8a;
+      --accent: #c78bd6;
+      --accent-soft: #2a1f30;
+      --accent-strong: #e7baf2;
+      --gold: #d9b56b;
+      --line: rgba(236, 232, 240, 0.12);
+      --known: #6fc394;
+      --known-soft: #1f2f26;
+      --shadow: 0 1px 2px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .app {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  /* Header */
+  header.app-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .title-block h1 {
+    margin: 0 0 4px;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .title-block p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .header-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .icon-btn {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+  /* Lesson tabs */
+  .lesson-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .lesson-tab {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .lesson-tab:hover { border-color: var(--accent); color: var(--accent); }
+  .lesson-tab.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .lesson-tab .count {
+    margin-left: 6px;
+    font-size: 11px;
+    opacity: 0.7;
+  }
+  .lesson-tab.all-tab .count {
+    color: var(--gold);
+    opacity: 1;
+    font-weight: 600;
+  }
+  .lesson-tab.active.all-tab .count { color: #ffe9b0; }
+
+  /* Progress */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    color: var(--ink-faint);
+    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .progress-bar {
+    height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+  }
+  .progress-fill.known { background: var(--known); }
+
+  /* Card */
+  .card-stage {
+    perspective: 1600px;
+    margin-bottom: 24px;
+  }
+  .card {
+    position: relative;
+    width: 100%;
+    min-height: 360px;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .card.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .face.back { transform: rotateY(180deg); }
+
+  .face-tag {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    margin-bottom: 18px;
+  }
+  .face.front .face-tag .label { color: var(--accent); }
+  .face.back .face-tag .label { color: var(--gold); }
+
+  .face-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .face.front .face-content {
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+    letter-spacing: -0.01em;
+  }
+  .face.back .face-content {
+    font-size: 15.5px;
+    line-height: 1.7;
+    text-align: left;
+    align-items: flex-start;
+    color: var(--ink);
+    white-space: pre-line;
+  }
+  .face-footer {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 12px;
+    color: var(--ink-faint);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .known-mark {
+    color: var(--known);
+    font-weight: 500;
+    display: none;
+  }
+  .card.known-card .known-mark { display: inline; }
+
+  .card.known-card .face {
+    border-color: var(--known);
+    background: linear-gradient(to bottom, var(--known-soft) 0%, var(--surface) 100%);
+  }
+
+  /* Navigation */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .nav-btn {
+    flex: 1 1 0;
+    min-width: 120px;
+    padding: 12px 18px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .nav-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-btn.primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    flex: 1.4;
+  }
+  .nav-btn.primary:hover:not(:disabled) {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+    color: white;
+  }
+  .nav-btn.known {
+    background: var(--known-soft);
+    color: var(--known);
+    border-color: var(--known);
+  }
+
+  /* Hint */
+  .hint {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--ink-faint);
+    text-align: center;
+  }
+  .hint kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: ui-monospace, monospace;
+    color: var(--ink-soft);
+  }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--ink-faint);
+  }
+  .empty h2 { color: var(--ink); margin: 8px 0; }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat .num {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .stat.known-stat .num { color: var(--known); }
+  .stat .lbl {
+    font-size: 11px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  /* Reset link */
+  .reset-row {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+  .reset-row button {
+    background: none;
+    border: none;
+    color: var(--ink-faint);
+    text-decoration: underline;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .reset-row button:hover { color: var(--accent); }
+
+  /* Mobile */
+  @media (max-width: 600px) {
+    .app { padding: 20px 14px 60px; }
+    .face { padding: 24px 22px; }
+    .face.front .face-content { font-size: 20px; }
+    .face.back .face-content { font-size: 14.5px; line-height: 1.6; }
+    .nav-btn { font-size: 13px; padding: 11px 12px; }
+    .title-block h1 { font-size: 22px; }
+  }
+
+  /* Print */
+  @media print {
+    .lesson-tabs, .header-controls, .nav-row, .hint, .progress-bar, .progress-row, .stats, .reset-row { display: none; }
+    .card { transform: none !important; min-height: auto; page-break-after: always; }
+    .card .face { position: relative; }
+    .face.back { transform: none; display: block; margin-top: 20px; }
+    body { background: white; color: black; }
+  }
+
+  /* Hide Google Translate UI */
+  .goog-te-banner-frame.skiptranslate,
+  .goog-te-gadget,
+  .goog-te-balloon-frame,
+  #goog-gt-tt,
+  .goog-tooltip,
+  .goog-tooltip:hover { display: none !important; }
+  body { top: 0 !important; }
+  .goog-text-highlight { background: transparent !important; box-shadow: none !important; }
+  font[style] { background: transparent !important; box-shadow: none !important; }
+
+  /* Arabic mode (RTL) */
+  html.ar-mode .face.back .face-content { text-align: right; direction: rtl; }
+  html.ar-mode .face.front .face-content { direction: rtl; }
+  html.ar-mode .face-tag { direction: ltr; }
+
+  .icon-btn.lang-btn {
+    font-weight: 600;
+    font-size: 14px;
+    font-family: 'Tahoma', 'Segoe UI', sans-serif;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <div class="title-block">
+      <h1>Digital Design — Flashcards</h1>
+      <p>Highlighted content for your exam · 121 cards across 9 lessons</p>
+    </div>
+    <div class="header-controls">
+      <button class="icon-btn lang-btn" id="translateBtn" title="Translate to Arabic">ع</button>
+      <button class="icon-btn" id="shuffleBtn" title="Shuffle">⇄</button>
+      <button class="icon-btn" id="hideKnownBtn" title="Hide cards marked known">👁</button>
+    </div>
+    <div id="google_translate_element" style="position:absolute; left:-9999px; visibility:hidden;"></div>
+  </header>
+
+  <div class="lesson-tabs" id="lessonTabs"></div>
+
+  <div class="progress-row">
+    <span id="progressLabel">Card 1 of 1</span>
+    <span id="knownLabel">0 known</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+  </div>
+
+  <div class="card-stage" id="cardStage">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="face-tag">
+          <span class="label">Question</span>
+          <span id="cardMeta">—</span>
+        </div>
+        <div class="face-content" id="frontContent">Loading…</div>
+        <div class="face-footer">
+          <span>Tap card or press Space to flip</span>
+          <span class="known-mark">✓ Known</span>
+        </div>
+      </div>
+      <div class="face back">
+        <div class="face-tag">
+          <span class="label">Answer</span>
+          <span id="cardMetaBack">—</span>
+        </div>
+        <div class="face-content" id="backContent">—</div>
+        <div class="face-footer">
+          <span>Tap card to flip back</span>
+          <span class="known-mark">✓ Known</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="nav-btn" id="prevBtn">← Previous</button>
+    <button class="nav-btn known" id="knownBtn">Mark known</button>
+    <button class="nav-btn primary" id="nextBtn">Next →</button>
+  </div>
+
+  <p class="hint">
+    <kbd>Space</kbd> flip · <kbd>←</kbd> <kbd>→</kbd> navigate · <kbd>K</kbd> mark known · <kbd>S</kbd> shuffle
+  </p>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Total</div></div>
+    <div class="stat known-stat"><div class="num" id="statKnown">0</div><div class="lbl">Known</div></div>
+    <div class="stat"><div class="num" id="statRemaining">0</div><div class="lbl">Remaining</div></div>
+  </div>
+
+  <div class="reset-row">
+    <button id="resetBtn">Reset progress for this view</button>
+  </div>
+</div>
+
+<script>
+// ============== DATA ==============
+const DATA = {
+  "lessons": [
+    {
+      "id": 1,
+      "title": "Lesson 1 — Project Types (1)",
+      "subtitle": "Annual reports through Infographics",
+      "cards": [
+        {"page": 1, "front": "What are Digital Design Project Types?", "back": "The 17 main types of digital design projects: 1) Annual reports & business reports, 2) Announcements/invitations/postcards, 3) Advertising, 4) Books, 5) Brochures & collateral materials, 6) Calendars, 7) Catalogs, 8) Direct mail & direct response, 9) Environmental graphics, 10) Internet design, 11) Logos, 12) Newsletters, 13) Packaging, 14) Point-of-purchase (POP), signs & billboards, 15) Posters, 16) Newspapers, 17) Magazines (plus letterhead & stationery)."},
+        {"page": 2, "front": "Annual Reports and Business Reports", "back": "Annual reports and business reports are a formal way for a company or charitable organization to present its constituency with relevant financial information and inform it about the organization's mission."},
+        {"page": 3, "front": "Announcements, Invitations, and Postcards", "back": "Announcements and invitations are used to notify an audience about an event and typically contain mostly text and few (or no) images."},
+        {"page": 4, "front": "Advertising — forms and goal", "back": "Advertising comes in many forms, including print (magazine, newspaper, and direct response), Internet (banner and online ads), and broadcast (television commercials). The goal of advertising is always persuasion. Advertising falls into three categories: consumer (which targets the end user); institutional (which targets investors or employees, or carries public relations messages); and business-to-business (targeting the trade and business customers)."},
+        {"page": 5, "front": "Books — what are they and what do they do?", "back": "Books are printed containers of information. Books cover all communication goals: to inform, persuade, educate, and entertain. Book covers and spines, page layouts and spreads, and interior illustrations and photography are all components that digital designers conceptualize, plan, and produce when they design books."},
+        {"page": 6, "front": "Brochures and Collateral materials", "back": "Brochures and collateral materials present information in one to several pages and include folded brochures, booklets (little books), and flyers (small posters)."},
+        {"page": 7, "front": "Calendars", "back": "Calendar creation combines text styles and (usually) images to generate a useful tool that has a perceived shelf life. Grids are a main feature of calendar design."},
+        {"page": 8, "front": "Catalogs", "back": "Catalogs are tools whose focus is selling products."},
+        {"page": 9, "front": "Internet Design", "back": "The Internet is an interconnected network of computers that forms the World Wide Web, which enables all users of the Internet to share information digitally."},
+        {"page": 10, "front": "Environmental Graphics", "back": "Environmental graphics provide the visual aspects of wayfinding, using information design to communicate brand identity or to shape a sense of place. Environmental graphic designers create exhibits and themed environments, architectural graphics, signage, entertainment environments, retail and store design, and information design, including maps. Environmental graphics are used to inform (wayfinding signs), persuade (retail stores), educate (museums), and entertain (casinos and stadiums)."},
+        {"page": 11, "front": "What is an Infographic?", "back": "Infographics are visual representations of information or data that explain, inform, or educate using a combination of text and graphics. Often used interchangeably with the term data visualization. An infographic (short of information graphic) is a picture that blends data with design, storytelling, and insights that helps non-profits concisely communicate messages to their audiences."},
+        {"page": 12, "front": "Purpose & types of Infographics", "back": "Infographics are a tool for our eyes and brains to perceive what lies beyond their natural reach. Infographic Types: Static, Interactive, and Animated."},
+        {"page": 13, "front": "Infographics — Preparation & Research", "back": "Preparation & Research: Track down the original source and confirm the data. Make sure you're using the most recent data available. Don't ever source information from user-generated content websites. Remember that 99% of the Web is just your starting point. Limit the number of sources you're using."},
+        {"page": 14, "front": "Infographics — Planning, Ideation & Digital Developing", "back": "Planning: Create a solid layout by imagining your graphics as if they were groups of rectangles.\nIdeation: Start with a sketch of an idea for visualizing a story. Do several sketches. Try different techniques and approaches. Look at other infographics and other media for ideas. Take a break in between.\nDigital Developing: Adobe Illustrator."}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Lesson 2 — Project Types (2) & Packaging",
+      "subtitle": "Letterhead, logos, newsletters, packaging design",
+      "cards": [
+        {"page": 15, "front": "Letterhead and Stationery (Corporate Identity)", "back": "A company's or a person's letterhead consists of a logo, name, address, telephone number, fax number, e-mail address, and Web site address, or URL (universal or uniform resource locator)."},
+        {"page": 16, "front": "Logos", "back": "Logos are symbols that represent a company or brand."},
+        {"page": 17, "front": "Newsletters", "back": "Newsletters cover a variety of topics and carry information to special readerships, such as employees, customers, or members of an association. A newsletter is usually eight pages or fewer and combines text and graphics in a format that can be read quickly."},
+        {"page": 18, "front": "POP, Signs, and Billboards", "back": "POP (point-of-purchase) displays are filled with merchandise. Such countertop and free-standing displays, encountered by consumers in retail stores, are designed to lend persuasive appeal to products and to organize products throughout the retail space.\nSigns and billboards are public communications used to inform, persuade, and educate audiences. We see signs everywhere in public places: for advertising (product billboards), wayfinding (location, direction, and traffic signs), and branding (corporate logos on buildings)."},
+        {"page": 19, "front": "Posters", "back": "Posters are used for the communication goals of persuasion, education, and entertainment. In retail stores, posters persuade us by depicting models using products."},
+        {"page": 20, "front": "Publication Design", "back": "Publication design requires a digital designer to scan and retouch photos, create illustrations, perform page layout and typography, and create an information container with structure."},
+        {"page": 21, "front": "Packaging", "back": "Consumer goods are sold in packaging that is created by a digital designer. The package is the silent salesperson for a retail product. Packaging includes: bags, boxes, CD and DVD jackets, tags, labels, poly bags, containers, film, and foil. Package designers perform typography, create product trade-marks, shoot photos, and illustrate icons."},
+        {"page": 22, "front": "What services does a packaging team generally provide?", "back": "Packaging services generally include: 1) Package Design, 2) Market Research, 3) Focus Groups, 4) Naming, 5) Brand Identity, 6) Materials Research, 7) Structural Research, 8) Dieline Creation, 9) Barcode and QR Code Creation, 10) Production and Print Management Services, 11) New Market Entry, 12) Product Launches, 13) Copywriting."},
+        {"page": 23, "front": "Package Design Elements — what must designers know?", "back": "Packaging designers should be familiar with the Characteristics of shape elements itself and its expression, and make this as a formal beauty of material performance.\nTo start designing a package you must know the Three major elements: 1) Shape factors, 2) Material element, 3) Composition element."},
+        {"page": 24, "front": "Composition element in packaging", "back": "Composition is a complete picture with the arrangement of the trademark, packaging graphics and illustrations, text and the combination.\nThe main four designs to consider separately and collectively are: the logo design, the graphics and illustrations design, the color design, and the character design."},
+        {"page": 25, "front": "Material element in packaging", "back": "Material elements refer to the materials' texture of commodity packaging."},
+        {"page": 27, "front": "Package Design Objectives (11 points)", "back": "1) Design appropriately. 2) Make sure it has impact on the shelf or screen. 3) Differentiate from the competition. 4) Consider how the design fits into the broader visual identity system. 5) Ensure legibility and clarity of information. 6) Consider the shelf context. 7) Consider appropriate color associations and coding. 8) Coordinate for differentiation and unity with other flavours/choices/products in a product line. 9) Realize that it may be seen on screen (reduced) for online shoppers. 10) Research materials and construction. 11) Recommend using recycled and nontoxic materials and processes."},
+        {"page": 28, "front": "Role of color and photos/images on packaging", "back": "Color plays a major role in cueing people as to flavour, scent, type, and contents of a particular product packaging. Photography or images on packaging play two important roles: they are cues that convey information, and they create an emotional connection."}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Lesson 3 — Research, Concepts & Print Production",
+      "subtitle": "Research methods, print production flow, paper stocks",
+      "cards": [
+        {"page": 29, "front": "Where do the best creatives draw ideas from?", "back": "The best creatives of all kinds — designers, writers, etc. — make the world their inspiration, and draw ideas and content from both experience and research. When something catches your eye, document it; capture an image and put it into your notebook/sketchbook/device for reference later."},
+        {"page": 30, "front": "Research and Concepts Principles — designer habits", "back": "• Designers who seek information from the greatest range of references successfully communicate with people of all ages, professions, and lifestyles.\n• Read about events from multiple sources.\n• Expand your reading to include novels and plays, and books on sculpture, architecture, art history, cooking, sports, archeology, travel, and math.\n• Be open to new experiences.\n• Share ideas and listen to people.\n• Online research can be quick and provide extensive results, but also an un-unique solution. Try other forms of research to avoid duplicating the obvious ideas."},
+        {"page": 31, "front": "Research Techniques — the 4 categories of sources", "back": "1) Primary sources / Factual research: previous knowledge/opinion/memory, observation, conversation, analysis, role-play, interviews (in person/email/online chat/phone), questionnaires, focus groups, commissioned video/written diaries (first hand), ethnographic research (\"deep hanging out\").\n2) Secondary sources / Factual research: museums, archives, collections; newspapers, magazines, journal articles; published interviews; films, TV broadcasts, theater; transcripts/recordings of film, TV, radio; books; music; internet (blogs, websites, forums, magazines); surveys; statistics; organizations, agencies, gatekeepers; lectures, public debates, conferences.\n3) Primary sources / Visual research: photography, drawing/sketching, media experimentation (2D and 3D), rubbings/casts, typographic experimentation, compositional experimentation, image manipulation, photocopying, video recording, audio recording, writing.\n4) Secondary sources / Visual research: exhibitions; images/photographs from magazines, books, leaflets, internet, billboards; work by other designers/artists; printed maps/diagrams; ephemera (tickets, receipts, packaging); found/bought photographs, postcards, posters, drawings; imagery from films, video, performances; architecture."},
+        {"page": 32, "front": "What is Print Production?", "back": "Print production includes printing, finishing, and binding, but also all the steps that precede these, such as outline and execution of a design, photographing and editing images, producing text and layout, and prepress production — which includes creating PDF files, adjusting images for printing, proofing, and preparing printing plates."},
+        {"page": 33, "front": "The four phases of design for print production", "back": "Design for print production is divided into eight steps and four phases:\n1) Strategic/creative work — final result is idea, concept, and sketches of graphic design.\n2) Creative production — the product is still being designed and changed.\n3) Prepress, printing, and finishing & binding — primarily industrial, carrying out what has been decided and formed in the previous steps.\n4) Distribution — the last step deals with distributing the finished printed product."},
+        {"page": 34, "front": "Factors when establishing your own bureau", "back": "Factors to consider when establishing your own bureau: Quality and competence; Delivery times and delivery guarantees; Capacity and resources; Organization and working together; Proximity and availability; References and communication; Standard practices and conditions; Quality and environmental work; Economy and future."},
+        {"page": 35, "front": "Why is print production the 'final oversight'?", "back": "When working in the realm of printed media, print production is the last stage in the design process, but it can be the first to be overlooked by the junior designer focusing intently on \"design.\" It is really the final oversight of the creative decision-making process. By this stage your bleeds should be set, your colors checked against samples and swatches, all photography purchased/prepared, page items aligned, ragging adjusted, and the spell check complete."},
+        {"page": 36, "front": "Editing PDFs — limitation to remember", "back": "You cannot easily edit a PDF document. Any changes that might be needed after a PDF leaves your computer will require the original document for editing. That means edits can only be done by the designer, in the original format, unless you decide to provide the native file to your vendor — but be aware of image and font licensing when you do this."},
+        {"page": 37, "front": "Print preflight — what to send and what to check", "back": "Before sending the file(s) for printing, there's a checklist you have to consider:\n• Your final approved document.\n• A folder of all linked images.\n• A folder of all fonts.\n• Printer instructions and profiles.\n• Output or a low-resolution PDF.\n• A detailed comp dummy.\n• A note to the vendor.\n• Email information.\n• File naming.\nPDF Options: PDF/X and PDF/A types, defined by the International Organization for Standardization (ISO), adhere to standards that facilitate reliable PDF transmission."},
+        {"page": 38, "front": "Paper — properties and types", "back": "Paper's characteristics are determined during manufacturing and are influenced by such things as the kind of wood used and any fillers added to the paper pulp. Paper choice affects readability, reproduction, printing quality, finishing and binding, and the function and durability of the printed product. Paper could be: Coated or Uncoated; Matte/Silk or Glossy; Wood-Free Pulp and Wood Pulp; Paper or Cardboard; Plastics and Foils."},
+        {"page": 39, "front": "Paper stock — how is it made and chosen?", "back": "Paper stock is manufactured in a large assortment of weights, colors, textures, and finishes, and selecting the correct one can really add to the success of the finished product. Sampling is the ideal way to determine whether or not a particular stock will work for you. Paper is produced from pressed pulped wood, cotton, or recycled paper."},
+        {"page": 40, "front": "The 7 standard attributes of paper", "back": "1) Weight — describes the density of the fibers that make up the sheet.\n2) Thickness — measured in caliper (inches) or millimeters.\n3) Texture — depends on the size or quality of wood fibers and the method of construction.\n4) Strength — tension and resilience; affected by texture, density, weight, and thickness.\n5) Opacity — depends on density and thickness; refers to how much text or image on the overleaf page can be masked.\n6) Brightness — depends on how much the paper has been bleached before it is pressed.\n7) Color — produced by dyeing the fiber pulp before it is pressed."}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Lesson 4 — Finishes & Print Methods",
+      "subtitle": "Coatings, presses, letterpress, screen, gravure, digital",
+      "cards": [
+        {"page": 41, "front": "Finishes and coatings — varnishes & UV coatings", "back": "Finishes and coatings are added either to protect printed ink, or in patches to emphasize an area of ink. Varnishes are coatings applied \"on press,\" either with other inks or as a separate run, and can be matte, satin, or gloss, and tinted with added pigment. UV coatings are spread on as a liquid, then hardened with ultraviolet light. They can be matte or gloss, and applied accurately in spot form or as complete coverage."},
+        {"page": 41, "front": "Laminates and embossing", "back": "Laminates are layers of sheet plastic or clear liquids that bind into the paper to protect it. Paper can also be embossed and debossed to emphasize lettering or an image, and it can be stamped with metallic foil or glossy, flat, or shiny color — a beautiful effect on matte paper. It can also have a painted edge, and can be laser cut or die cut to expose pages underneath."},
+        {"page": 42, "front": "Texture and light in finishing", "back": "Texture and light: Die cuts add surprising pops of color and use light and shadow to add detail to an extended system. Key concepts: Surface texture, Impression."},
+        {"page": 43, "front": "Printing techniques vs printing presses", "back": "Printing techniques are better suited for small print runs, from approximately 500 copies down to single samples. The difference between a printing press technique and a printer technique is that the former always uses some sort of image carrier, such as printing plates. Printing plates are static, which means every printed product made from the same plates will look alike. Printing press techniques generally lend themselves best to large print runs."},
+        {"page": 44, "front": "Full-color (CMYK) printing", "back": "Full-color printing CMYK is the most popular form of print used daily in book and magazine production."},
+        {"page": 45, "front": "Letterpress printing — what is it and why use it?", "back": "Letterpress printing is a classic printing technique. You can perform certain off-press processing directly in the printing press, such as creasing, embossing, die-cutting, perforating, and numbering printed products (blank forms, receipts, etc.). Three reasons people use letterpress today: 1) to create a printed product with an old-fashioned feel, 2) for high-quality tactile results, 3) for unique craft results."},
+        {"page": 46, "front": "Letterpress — how does it work?", "back": "Letterpress printing uses the same principle as the stamp technique, with mirror-image printing forms."},
+        {"page": 47, "front": "Screen printing", "back": "Screen printing is a printing technique using a mesh to transfer ink onto a surface, except in areas made impermeable to the ink by a blocking stencil."},
+        {"page": 48, "front": "Screen printing — biggest advantage", "back": "The biggest advantage of screen printing is that it allows you to print on almost any material, in any shape or format. The diverse range of printed products made this way includes coffee mugs, clothes, cookie tins, and signs, to name just a few."},
+        {"page": 49, "front": "Screen printing vs offset", "back": "One of the big advantages of screen printing is that you can print with thicker layers of ink than with offset."},
+        {"page": 50, "front": "Gravure printing", "back": "The gravure technique can be compared to an inverted stamp, where the non-printing areas are higher than the printing areas."},
+        {"page": 51, "front": "Flexographic printing", "back": "Flexographic printing allows you to print on most materials, including paper, cardboard, plastic, and metal. Flexography uses a rubber or plastic printing surface and a direct printing technique, in which the printing surface transfers the ink directly to the print surface. This has made flexographic printing particularly popular with the packaging industry and the sanitary paper industry."},
+        {"page": 52, "front": "Risograph printing", "back": "Risograph printing is environmentally friendly and cost effective, using stencils made from thermal-sensitive paper."},
+        {"page": 53, "front": "Digital printing — definition", "back": "Digital printing offers the ability to create print directly from a digital file."},
+        {"page": 54, "front": "Digital printing — how does the toner behave?", "back": "With digital printing the toner does not permeate the paper like conventional ink, but instead forms a thin layer on the surface."},
+        {"page": 55, "front": "Xerography", "back": "Xerography is a technique based on ink powder and is used in laser printers, photocopiers, and digital printing presses."}
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Lesson 5 — Printing Tech, Proofing & Finishing",
+      "subtitle": "Inkjet, sublimation, proofing, imposition",
+      "cards": [
+        {"page": 56, "front": "Inkjet printing — what is it and what are its limits?", "back": "The inkjet technique involves small drops of ink sprayed onto a paper surface. The inkjet technique is slow, has a high per-printout cost, and demands a fair amount of attention and maintenance, which is why it is not common in office environments."},
+        {"page": 57, "front": "Inkjet Technology — how does it work?", "back": "The inkjet technique is based on moving nozzles squirting ink drops on the printout material with high precision."},
+        {"page": 58, "front": "Sublimation (thermal-transfer) printers", "back": "Sublimation printers, also called thermal-transfer printers, are based on a technique in which the ink is bound to a plastic film and is transferred to the paper either directly from the plastic film or via a separate metal foil that is heated up in the areas where the ink is to be transferred."},
+        {"page": 60, "front": "Personalization in digital printing (VDP)", "back": "Personalization: Database-driven variable data printing (VDP) allows digital printing to offer the most economical way to customize marketing materials, direct mail pieces, newsletters, and other items with different information or designs on each individual printed piece."},
+        {"page": 61, "front": "Proofing — what and why?", "back": "Proofing and Contract Proofs: Before you produce your printed product it is important to review the text, images, and layout to ensure that everything will be correct when printed — a step called proof reading."},
+        {"page": 62, "front": "Soft proofing — definition and limits", "back": "Soft proofing involves checking and approving text and images on a computer screen. In general, print-compatible PDF files are used. This method is cheap and quick, since you don't have to make printouts to send to different people. If you check colors on the computer screen, the monitor must be carefully calibrated. The screen uses an additive color system (RGB), while printing uses a subtractive one (CMYK). Therefore you cannot rely 100 percent on the screen being an exact replica of the printed document."},
+        {"page": 63, "front": "Laser printer outputs — uses in proofing", "back": "Laser printer outputs are primarily used to review typography, to check the placement of images, illustrations, and logotypes, and to fact-check text and correct spelling."},
+        {"page": 64, "front": "PostScript proofing", "back": "You can do the printout on a PostScript-based printer in black and white."},
+        {"page": 65, "front": "Preflight & Contract Proofs", "back": "Preflight is a technical control to check that the digital original documents are correct and ready for the right printing process, paper, and finishing and binding. Generally, this is done by the printing house.\nContract proofs are color printouts that simulate how the printed product will look."},
+        {"page": 66, "front": "Contract proof limitation", "back": "You should be aware that you can never attain a 100% match between the contract proof and the printed product."},
+        {"page": 67, "front": "Imposition", "back": "Imposition is the step in which you arrange the pages on the printer's sheet to fit the eventual finishing and binding and utilize the paper in the best way."},
+        {"page": 68, "front": "Finishing and Binding — what is it?", "back": "Finishing and binding is the final phase of the print production process. It has an impact on a project from the very beginning, and should be taken into account when the product is being designed."},
+        {"page": 69, "front": "The 3 areas of Finishing and Binding", "back": "Finishing and binding can be divided into three areas: 1) Surface finishing — different stages that affect the surface of the printed product. 2) Cutting and trimming — stages where the paper is physically shaped (cropping for size/edges; die-cutting for shapes/perforations; punching for holes so it can be put in a ring binder; folding to form pages; creasing to mark a fold). 3) Binding — joining individual printed sheets into one entity (metal-stitched brochure, spiral-bound manual, softcover or hardcover book). Stitching methods include metal stitching, spiral binding, thread sealing, thread stitching, and glue binding. In metal stitching and spiral binding, the cover is attached during binding. In thread sealing and sewing, the spine is sewn together, then attached to the cover."}
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Lesson 6 — Imposition, Surface Treatments & Binding",
+      "subtitle": "Gang-up, creeping, varnishing, lamination, costs",
+      "cards": [
+        {"page": 70, "front": "Gang-Up, Work-and-Turn, Front-and-Back imposition", "back": "Gang-Up: Depending on how many copies of the product you place on a sheet, this imposition is referred to as a 2-up, 3-up, and so on.\nWork-and-turn and 2-set are two imposition techniques based on a situation where the sheet has space for at least twice as many pages as the printed product contains.\nFront-and-Back: The most common imposition. A separate imposition and setup of printing plates is done for each side of a printer's sheet — the front side and the back side."},
+        {"page": 71, "front": "Signatures and Sheet Order", "back": "Signatures and Sheet Order: When you plan to bind a printed product with metal stitching, glue binding, or thread sewing, you generally use right-angle folding."},
+        {"page": 72, "front": "What is creeping?", "back": "When a sheet is right-angle folded, the center spreads are pushed slightly outward and the middle pages of the folded booklet become displaced. This phenomenon is called creeping."},
+        {"page": 73, "front": "Print marks: color bars, registration, crop, fold, collation", "back": "Color bars: used to check ink density and balance.\nRegistration marks: ensure that color separations align correctly.\nCrop marks: indicate where to trim the printed sheet.\nFold marks: indicate where the sheet should be folded.\nCollation marks: indicate the correct order of signatures."},
+        {"page": 74, "front": "Varnishing — purpose and types", "back": "Varnishing is the most common surface treatment and consists of putting a glossy surface on a printed product. Varnishing is used mainly for special visual effects, or to make faster off-press processing possible. It can also give extra protection against dirt and wear. There are three kinds of varnish: oil-based varnish, dispersion varnish, and UV varnish."},
+        {"page": 75, "front": "Lamination", "back": "Lamination increases protection against dirt, humidity, and wear and tear. Lamination is the process of coating a printed page with a protective plastic foil."},
+        {"page": 76, "front": "Foiling and Embossing", "back": "Foiling: You can create metallic surfaces, metallic colors, or extremely saturated finishes. The coating is thick and covers all, giving the product a unique surface feel.\nEmbossing: When you want to create a relief effect in a printed product, you can make use of embossing."},
+        {"page": 77, "front": "Cropping", "back": "Cropping simply means cutting the paper down to the desired size with some kind of blade."},
+        {"page": 78, "front": "Die-cutting, punching, and perforations", "back": "Die-cutting: If you want the printed product to have a shape other than a rectangle, you can have it die-cut. A punch die is created for the shape you want.\nPunching: Paper is punched during finishing so it can be put into binders.\nPerforations: Basically used to create a tearing reference and are a form of die-cutting."},
+        {"page": 79, "front": "Folding — fiber direction rule", "back": "To get an attractive and durable printed product, you should always fold along the fiber direction. If you fold against the fiber direction, the paper is weakened, the fibers are broken down, and an unattractive crack appears in the print crossing the fold."},
+        {"page": 80, "front": "Creasing", "back": "When a paper's weight exceeds 150 g/m² uncoated or 200 g/m² coated, it can be very difficult to fold. To avoid unattractive folds (coated paper and recycled paper are the most sensitive), heavy paper is usually creased before it is folded. Creasing creates a kind of hinge that facilitates a clean fold. Creasing is frequently used for processing cardboard."},
+        {"page": 81, "front": "Metal stitching — block vs saddle", "back": "Stapling papers together with a standard desk stapler is a kind of metal stitching that we've all done. In professional binding there are two main types of metal stitching:\n• Block stitching (also called side stitching) — a binding method for simple projects, such as internal company publications.\n• Saddle stitching (also called spine or insert stitching) — used with insert sheets. The number of pages you can saddle together is limited; we recommend a maximum of 100 pages. Otherwise you will get creeping and have trouble keeping the product closed."},
+        {"page": 82, "front": "Spiral binding & Glue binding", "back": "Spiral binding and a variant called double loop binding (sometimes Wire-O binding) are used for manuals and notebooks, and has the advantage of providing a spine where a title can be placed.\nWhen a printed product has too many pages for metal stitching, glue binding is often used instead. This method is relatively inexpensive."},
+        {"page": 83, "front": "Thread sewing", "back": "Thread sewing is the traditional bookbinding method. Folded sheets are placed in sheet order, but instead of being glued, the spine is sewn together."},
+        {"page": 84, "front": "Paper cost & print run size", "back": "When choosing paper you should keep cost in mind. A basic rule is that the larger the print run, the more significant the paper cost in terms of total production cost.\nPrice per unit: Costs for a printed product are distributed differently depending on the print run. With a small print run (up to a few thousand copies), smaller price differences are insignificant; the cost for creative work (image, text, graphic design) greatly affects total cost. Distribution costs dominate large print runs."}
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Lesson 7 — Web Design & Banner Ads",
+      "subtitle": "Planning, design, development phases & ad types",
+      "cards": [
+        {"page": 85, "front": "Web Design — Planning phase", "back": "The web design process has phases and related steps. In the planning phase, the designer and client should get together to define the client's goals, establish who the target audience is, and discuss required specific features and/or functionality of the site. This defines the process for the entire project."},
+        {"page": 86, "front": "Content gathering & Flowchart", "back": "Content gathering: The next step is to summarize the information that will be presented on the website. Include the site content (text) as well as defining the visual elements (vector logos and branding elements, imagery).\nFlowchart: A flowchart is a graphical representation used to display the overall scope of the website."},
+        {"page": 87, "front": "Web Design — Design phase", "back": "The design phase uses the information gathered in the planning phase and brings it forward to define the appearance for the final project."},
+        {"page": 88, "front": "Compositional sketches, Wireframe, Presentation idea", "back": "Compositional sketches: Rough sketches that quickly detail the elements needed in the composition, and also the visual relationships among these elements.\nWireframe process: A wireframe serves as a visual blueprint that represents the framework of a website layout.\nPresentation idea: Present your designs within a mocked-up browser window to convey a sense of realness to your client."},
+        {"page": 89, "front": "Wireframing & Layout compositions", "back": "Wireframing is the initial step in the design phase that defines the visual structure of a web page's layout. Layout compositions are traditionally developed in layered Photoshop documents. Completed files are then exported in (flattened) JPEG format for presentation to the client."},
+        {"page": 91, "front": "Web Design — Development phase, Documentation, Image prep", "back": "The development phase consists of the bulk of the programming work. The specifications defined during the design phase are used as a roadmap for the website's development.\nDocumentation: Between final approval and the beginning of the production phase, the website designer may be called upon to generate documents that clearly outline the specifications of the project to the programmer, in addition to the layered Photoshop files.\nImage prep: Image prep involves cropping/resizing supplied or purchased images for insertion within the layout, then optimizing the resulting files to generate smaller file sizes that help ensure faster page download times. There is a Save for Web option in Photoshop."},
+        {"page": 93, "front": "Banner Ad Types — Text based & Static graphics", "back": "Text based: Simple text-based ads, typically connected to an online ad server.\nStatic graphics: A single, still image, usually incorporating text. The artwork would be supplied in either PNG, JPEG, or GIF file formats."},
+        {"page": 94, "front": "Banner Ad Types — Animated GIF & Flash banner ads", "back": "Animated GIF: Created using a limited amount of animation, designed to catch the viewer's attention.\nFlash banner ads: A banner ad created using Adobe Flash or Animate CC allows the user to interact with the ad."},
+        {"page": 95, "front": "Banner ad specifications", "back": "Banner ads are measured in pixels, at screen resolution (72 ppi), in RGB color mode, with the maximum file size indicated."},
+        {"page": 96, "front": "Banner ad pricing models — CPM vs CPC", "back": "Cost per M (CPM): In this model, advertisers pay based on how many times their ad has appeared to the viewing audience.\nCost per click (CPC): Allows advertisers to pay only for the targeted leads they receive from visitors who have clicked through their ad."}
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Lesson 8 — Mobile UI, SEO & Portfolio",
+      "subtitle": "App design, SEO basics, online portfolios",
+      "cards": [
+        {"page": 97, "front": "Native apps", "back": "Native apps are software developed to run on a specific operating system (Apple OS, Android, Windows Mobile)."},
+        {"page": 98, "front": "Web apps", "back": "A web app lives on the Web."},
+        {"page": 99, "front": "Most efficient way to learn app design", "back": "The most efficient method of learning to design apps is to seek out user interaction kits that are available online, and review the range of elements that are typically included."},
+        {"page": 101, "front": "App design — Photoshop files, orientation & icon", "back": "As with a website design, you will most likely be working from a layered Photoshop file throughout the design process.\nIf your app is designed to respond to changes in the device's orientation, you will be specifying the positioning in two separate Photoshop layout files: landscape and portrait.\nThe icon created for an app is its principal branding element within the consumer marketplace. The concept should be unique and visually represent the utility of the app."},
+        {"page": 102, "front": "App mock-ups for user testing", "back": "Many websites let you mock up an app and download a trial to your phone for user testing and to enhance pitches to clients."},
+        {"page": 103, "front": "Search Engine Optimization (SEO) — definition", "back": "Search engine optimization (SEO): As part of any website development project, it is the designer's role to organize and structure the website in a way that helps it to be indexed properly by search engines, such as Google, Bing, and Yahoo!. The goal is to achieve unpaid, or \"organic,\" search results.\nThe search engine will search the landing page for key terms first, so make sure your landing page is full of tags and links to the web's content.\nMeta tags are elements within the HTML code, used by the search engines to properly index your website."},
+        {"page": 104, "front": "Keywords, site description, page title", "back": "Keywords are the word combinations that web surfers use when they're performing their search queries.\nSite description: a sentence of about 20 words that appears within the search results.\nPage title: what appears at the top of your listing in the search results."},
+        {"page": 105, "front": "SEO — Retitle your images", "back": "Retitle your images: Adjust the file name to incorporate keywords or relevant descriptive information. Remember never to use spaces. Use hyphens (-) or underscores (_) to separate words.\n• Bad: img00123-23.jpg\n• Great: recipe-wins-the-chili-cookoff.jpg"},
+        {"page": 106, "front": "SEO — backlinks", "back": "The more links to a website from other relevant websites, the higher the page appears in search results (SEO)."},
+        {"page": 107, "front": "Online portfolio — design principles", "back": "An online portfolio should be clear, uncluttered, and easy to navigate. It should feature fundamental, descriptive information, including your name, field of practice, geographic area, and your current availability. You should also use it to present a summary of your professional biography, organized for easy visual scanning on screen. Include a link to download your resumé in PDF format."},
+        {"page": 108, "front": "What work should a portfolio feature?", "back": "Focus on presenting work that represents a solid foundation of design — typography, composition, color — in addition to your own aesthetic style. Ideally, your selected examples will complement the scope of work that is being produced by the companies that interest you. Portfolio images should be consistent in size and visual presentation. A typical size for a detailed view would be 800 × 600 pixels."},
+        {"page": 109, "front": "Reducing scrolling & hosting requirement", "back": "To reduce the visitor's need to scroll, project examples are presented in a slideshow format. You'll need your own domain name and a web hosting account."},
+        {"page": 110, "front": "Optional portfolio elements", "back": "• Captions: Images can be captioned with brief project summaries to spotlight details or your specific involvement within the project (for group work).\n• Case study: Select one project, present it as a case study, and use visuals to guide your audience through your process.\n• Additional interests: Can be included (photography, illustration) to demonstrate a broader range of skills and interests.\n• Social media: Invite site visitors to connect with your professional presence across social media (LinkedIn, Twitter, Facebook Fan Page, Flickr, Pinterest, etc.).\n• Blog: Maintain a creative design blog (or Tumblr micro-blog) with shared insights and comments on related design trends."},
+        {"page": 111, "front": "Selecting the proper domain name & first impression", "back": "When you design a portfolio, the work is the most important attribute of the site. Make it the first thing you see, and make it attention-grabbing."},
+        {"page": 112, "front": "Landing page", "back": "A landing page is the first page you \"land\" on when clicking a link to the site."},
+        {"page": 113, "front": "Photo / blog portfolio sites", "back": "Examples of platforms used to host portfolios: Flickr.com, Tumblr.com."},
+        {"page": 114, "front": "WordPress for portfolios", "back": "The WordPress content management system (CMS) has a wide assortment of commercially available themes that have been specifically created for portfolio-style presentations."}
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Lesson 9 — Business & Design Management",
+      "subtitle": "Business types, BPM, organization, communication, OD, MIS",
+      "cards": [
+        {"page": 115, "front": "What is a business and what are its forms?", "back": "A business is a legally recognised commercial enterprise set up to provide goods and services to consumers or for profits and losses.\nForms of business:\n• Sole trader (sole proprietor): a business owned by one person who is solely liable for the business and any profits or debts.\n• Partnership: a business owned by two or more people who divide profits equally.\n• Limited liability company (Private or Public): acts similarly to partnerships, but the owners have no personal liability.\n• Corporation: a business legally separate from its owners (owners are shareholders with limited liability).\n• Cooperative: has members (instead of shareholders) who share decision-making authority."},
+        {"page": 116, "front": "Business Process Management (BPM) & Fayol's 5 elements", "back": "Business process management (BPM) has been referred to as a \"holistic management\" approach to aligning an organization's business processes with the wants and needs of clients.\nFayol's Management Five elements: 1) Prévoyance (to forecast/plan), 2) To organize, 3) To command, 4) To coordinate, 5) To control."},
+        {"page": 117, "front": "Structure of Organization — Formal vs Informal", "back": "The organization structure is the basic framework within which the executive's decision-making behavior occurs. Organization can be divided into two parts:\n• Formal Organization: the official channel through which information passes.\n• Informal Organization: informal groups develop apart from the officially prescribed plan of the organization."},
+        {"page": 118, "front": "Business Communication — definition & scope", "back": "Business Communication is known simply as \"Communications.\" It encompasses a variety of topics, including Marketing, Branding, Customer relations, Consumer behavior, Advertising, Public relations, Corporate communication, Community engagement, Research & Measurement, Reputation management, Interpersonal communication, Employee engagement, Online communication, and Event management."},
+        {"page": 119, "front": "Methods of business communication", "back": "There are several methods of business communication, including:\n• Face-to-face meetings\n• Web-based communication\n• E-mails\n• Reports\n• Presentations\n• Telephoned meetings\n• Forum boards"},
+        {"page": 120, "front": "What is management?", "back": "The term 'management' refers to the people and processes involved in managing, organizing, controlling and administering a business."},
+        {"page": 121, "front": "Design vs Design Management", "back": "Design describes both the process of making things (designing), and the product of this process (a design).\nDesign management is about managing design projects: projects paid for by a client, a business or an organization, and carried out by a designer, a design team or a design consultancy."},
+        {"page": 122, "front": "Outcome of a design project", "back": "The outcome of a design project can be seen in the products, services, interiors, buildings and digital media."},
+        {"page": 123, "front": "The three levels at which design is active in any organization", "back": "Design is active at three levels in any organization: strategic, tactical, and operational.\n• Strategic level: the overall policies, missions and agendas are defined — and design must connect to these agendas.\n• Tactical level: the teams, processes and systems of specific business units or functions come into play.\n• Operational level: design manifests itself in the physical and tangible products, services and experiences — the implementation of projects and processes the customer can actually 'touch'.\nThe designer helps unlock the potential of a proposal, and crafts and delivers the solution, to brief, on time and within budget, to satisfy client and customer needs.\nA design manager ensures that the digital design project stays within budget by creating a detailed budget plan and regularly monitoring expenses."},
+        {"page": 124, "front": "Organizational Development (OD) — objectives", "back": "The objectives of Organizational Development (OD) are:\n• To increase the level of inter-personal trust among employees.\n• To increase employees' level of satisfaction and commitment.\n• To confront problems instead of neglecting them.\n• To effectively manage conflict.\n• To increase cooperation among the employees.\n• To increase the organization's problem solving.\n• To put in place processes that will help improve the ongoing operation of the organization on a continuous basis."},
+        {"page": 125, "front": "Management Information Systems (MIS)", "back": "Management Information Systems (MIS) is the term given to the discipline focused on the integration of computer systems with the aims and objectives of an organization. MIS systems can be used to transform data into information useful for decision making."}
+      ]
+    }
+  ]
+}
+;
+
+// ============== STATE ==============
+const STORAGE_KEY = 'ddflashcards_v1';
+let knownSet = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  knownSet = new Set(saved);
+} catch (e) { knownSet = new Set(); }
+
+let activeLessonId = 'all';
+let cardOrder = [];          // array of {lessonId, cardIndex}
+let displayOrder = [];        // currently-visible cards (after hideKnown filter)
+let pos = 0;                  // index in displayOrder
+let shuffled = false;
+let hideKnown = false;
+let flipped = false;
+
+// ============== HELPERS ==============
+function saveKnown() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...knownSet]));
+}
+function cardKey(lessonId, cardIndex) {
+  return `${lessonId}:${cardIndex}`;
+}
+function buildBaseOrder() {
+  const arr = [];
+  for (const lesson of DATA.lessons) {
+    if (activeLessonId !== 'all' && lesson.id !== activeLessonId) continue;
+    lesson.cards.forEach((_, idx) => arr.push({ lessonId: lesson.id, cardIndex: idx }));
+  }
+  return arr;
+}
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function rebuildOrder({ keepPosition = false } = {}) {
+  cardOrder = buildBaseOrder();
+  if (shuffled) cardOrder = shuffleArray(cardOrder);
+  displayOrder = hideKnown
+    ? cardOrder.filter(c => !knownSet.has(cardKey(c.lessonId, c.cardIndex)))
+    : cardOrder;
+  if (!keepPosition || pos >= displayOrder.length) pos = 0;
+  if (displayOrder.length === 0) pos = 0;
+  flipped = false;
+  render();
+}
+function currentCard() {
+  if (displayOrder.length === 0) return null;
+  const ref = displayOrder[pos];
+  const lesson = DATA.lessons.find(l => l.id === ref.lessonId);
+  return { ...lesson.cards[ref.cardIndex], _lesson: lesson, _ref: ref };
+}
+
+// ============== RENDER ==============
+function renderLessonTabs() {
+  const total = DATA.lessons.reduce((s, l) => s + l.cards.length, 0);
+  const knownTotal = DATA.lessons.reduce((s, l) => {
+    return s + l.cards.filter((_, i) => knownSet.has(cardKey(l.id, i))).length;
+  }, 0);
+  let html = `<button class="lesson-tab all-tab ${activeLessonId === 'all' ? 'active' : ''}" data-lesson="all">All lessons<span class="count">${knownTotal}/${total}</span></button>`;
+  for (const lesson of DATA.lessons) {
+    const lessonKnown = lesson.cards.filter((_, i) => knownSet.has(cardKey(lesson.id, i))).length;
+    const isActive = activeLessonId === lesson.id;
+    html += `<button class="lesson-tab ${isActive ? 'active' : ''}" data-lesson="${lesson.id}">Lesson ${lesson.id}<span class="count">${lessonKnown}/${lesson.cards.length}</span></button>`;
+  }
+  document.getElementById('lessonTabs').innerHTML = html;
+  document.querySelectorAll('.lesson-tab').forEach(el => {
+    el.addEventListener('click', () => {
+      const v = el.dataset.lesson;
+      activeLessonId = v === 'all' ? 'all' : parseInt(v, 10);
+      rebuildOrder();
+      renderLessonTabs();
+    });
+  });
+}
+
+function render() {
+  const card = currentCard();
+  const cardEl = document.getElementById('card');
+
+  // Empty state
+  if (!card) {
+    document.getElementById('frontContent').textContent = displayOrder.length === 0 && cardOrder.length > 0
+      ? '🎉 All cards in this view are marked known!'
+      : 'No cards to show.';
+    document.getElementById('backContent').textContent = '';
+    document.getElementById('cardMeta').textContent = '—';
+    document.getElementById('cardMetaBack').textContent = '—';
+    document.getElementById('progressLabel').textContent = '0 of 0';
+    document.getElementById('progressFill').style.width = '0%';
+    cardEl.classList.remove('flipped', 'known-card');
+    updateButtons();
+    updateStats();
+    return;
+  }
+
+  cardEl.classList.toggle('flipped', flipped);
+  const key = cardKey(card._ref.lessonId, card._ref.cardIndex);
+  const isKnown = knownSet.has(key);
+  cardEl.classList.toggle('known-card', isKnown);
+
+  document.getElementById('frontContent').textContent = card.front;
+  document.getElementById('backContent').textContent = card.back;
+  const meta = `Lesson ${card._lesson.id} · Page ${card.page}`;
+  document.getElementById('cardMeta').textContent = meta;
+  document.getElementById('cardMetaBack').textContent = meta;
+  document.getElementById('progressLabel').textContent = `Card ${pos + 1} of ${displayOrder.length}`;
+  const pct = ((pos + 1) / displayOrder.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  document.getElementById('knownBtn').textContent = isKnown ? '✓ Known' : 'Mark known';
+  document.getElementById('knownBtn').classList.toggle('known', true);
+
+  updateButtons();
+  updateStats();
+}
+
+function updateButtons() {
+  document.getElementById('prevBtn').disabled = pos <= 0 || displayOrder.length === 0;
+  document.getElementById('nextBtn').disabled = pos >= displayOrder.length - 1 || displayOrder.length === 0;
+  document.getElementById('knownBtn').disabled = displayOrder.length === 0;
+}
+
+function updateStats() {
+  const scope = cardOrder;
+  const total = scope.length;
+  const known = scope.filter(c => knownSet.has(cardKey(c.lessonId, c.cardIndex))).length;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statKnown').textContent = known;
+  document.getElementById('statRemaining').textContent = total - known;
+  document.getElementById('knownLabel').textContent = `${known} known`;
+}
+
+// ============== ACTIONS ==============
+function flip() {
+  if (displayOrder.length === 0) return;
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+function next() {
+  if (pos >= displayOrder.length - 1) return;
+  pos++;
+  flipped = false;
+  render();
+}
+function prev() {
+  if (pos <= 0) return;
+  pos--;
+  flipped = false;
+  render();
+}
+function toggleKnown() {
+  const card = currentCard();
+  if (!card) return;
+  const key = cardKey(card._ref.lessonId, card._ref.cardIndex);
+  if (knownSet.has(key)) knownSet.delete(key);
+  else knownSet.add(key);
+  saveKnown();
+  // If hiding known and we just marked it, advance
+  if (hideKnown && knownSet.has(key)) {
+    rebuildOrder({ keepPosition: true });
+    renderLessonTabs();
+  } else {
+    render();
+    renderLessonTabs();
+  }
+}
+function toggleShuffle() {
+  shuffled = !shuffled;
+  document.getElementById('shuffleBtn').classList.toggle('active', shuffled);
+  rebuildOrder();
+}
+function toggleHideKnown() {
+  hideKnown = !hideKnown;
+  document.getElementById('hideKnownBtn').classList.toggle('active', hideKnown);
+  rebuildOrder();
+}
+function resetProgress() {
+  // Reset only the cards in the current scope
+  const scope = cardOrder;
+  if (!confirm(`Reset progress for ${scope.length} cards in this view?`)) return;
+  scope.forEach(c => knownSet.delete(cardKey(c.lessonId, c.cardIndex)));
+  saveKnown();
+  rebuildOrder();
+  renderLessonTabs();
+}
+
+// ============== EVENTS ==============
+document.getElementById('card').addEventListener('click', flip);
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('prevBtn').addEventListener('click', prev);
+document.getElementById('knownBtn').addEventListener('click', toggleKnown);
+document.getElementById('shuffleBtn').addEventListener('click', toggleShuffle);
+document.getElementById('hideKnownBtn').addEventListener('click', toggleHideKnown);
+document.getElementById('resetBtn').addEventListener('click', resetProgress);
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space') { e.preventDefault(); flip(); }
+  else if (e.code === 'ArrowRight') { e.preventDefault(); next(); }
+  else if (e.code === 'ArrowLeft') { e.preventDefault(); prev(); }
+  else if (e.code === 'KeyK') { e.preventDefault(); toggleKnown(); }
+  else if (e.code === 'KeyS') { e.preventDefault(); toggleShuffle(); }
+});
+
+// ============== TRANSLATE ==============
+let isArabic = false;
+let translateReady = false;
+
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: 'en',
+    includedLanguages: 'ar,en',
+    layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+    autoDisplay: false
+  }, 'google_translate_element');
+  // Mark ready once the select element exists
+  const checkReady = setInterval(() => {
+    if (document.querySelector('.goog-te-combo')) {
+      translateReady = true;
+      clearInterval(checkReady);
+    }
+  }, 200);
+}
+
+function setLanguage(lang) {
+  const select = document.querySelector('.goog-te-combo');
+  if (!select) return false;
+  select.value = lang;
+  select.dispatchEvent(new Event('change'));
+  return true;
+}
+
+function toggleTranslate() {
+  const btn = document.getElementById('translateBtn');
+  if (!translateReady) {
+    btn.textContent = '…';
+    setTimeout(() => {
+      if (toggleTranslate._retries < 10) {
+        toggleTranslate._retries = (toggleTranslate._retries || 0) + 1;
+        toggleTranslate();
+      } else {
+        btn.textContent = 'ع';
+        alert('Translation service is still loading. Please check your internet connection and try again.');
+      }
+    }, 500);
+    return;
+  }
+  toggleTranslate._retries = 0;
+
+  if (isArabic) {
+    setLanguage('en');
+    isArabic = false;
+    document.documentElement.classList.remove('ar-mode');
+    btn.classList.remove('active');
+    btn.textContent = 'ع';
+    btn.title = 'Translate to Arabic';
+  } else {
+    setLanguage('ar');
+    isArabic = true;
+    document.documentElement.classList.add('ar-mode');
+    btn.classList.add('active');
+    btn.textContent = 'EN';
+    btn.title = 'Switch back to English';
+  }
+}
+
+document.getElementById('translateBtn').addEventListener('click', toggleTranslate);
+
+// Load Google Translate script
+(function() {
+  const s = document.createElement('script');
+  s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+  s.async = true;
+  document.head.appendChild(s);
+})();
+
+// ============== INIT ==============
+renderLessonTabs();
+rebuildOrder();
+</script>
+</body>
+</html>
